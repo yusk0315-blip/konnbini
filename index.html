@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>コンビニ飯 指令メーカー（試作）</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="icon" href="icons/icon-512.png" sizes="512x512">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="コンビニ飯">
+
+  <meta name="theme-color" content="#0b1230">
+  <style>
+    :root{
+      --bg0:#070A12;
+      --bg1:#0B1230;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.06);
+      --stroke: rgba(255,255,255,.14);
+      --txt: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --muted2: rgba(255,255,255,.52);
+      --shadow: 0 16px 40px rgba(0,0,0,.45);
+      --radius: 18px;
+      --chipOn: rgba(108,255,196,.18);
+      --chipOff: rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--txt);
+      background:
+        radial-gradient(1200px 800px at 10% 10%, rgba(88,130,255,.22), transparent 60%),
+        radial-gradient(900px 700px at 90% 15%, rgba(255,120,220,.18), transparent 55%),
+        radial-gradient(900px 700px at 40% 95%, rgba(108,255,196,.14), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      min-height:100vh;
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:22px 14px 42px}
+    .hero{
+      border:1px solid var(--stroke);
+      background: linear-gradient(135deg, rgba(120,160,255,.18), rgba(255,120,220,.12), rgba(108,255,196,.10));
+      border-radius: calc(var(--radius) + 6px);
+      box-shadow: var(--shadow);
+      padding:18px 16px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero:before{
+      content:"";
+      position:absolute;inset:-2px;
+      background:
+        radial-gradient(500px 180px at 20% 0%, rgba(255,255,255,.10), transparent 65%),
+        radial-gradient(400px 240px at 90% 10%, rgba(255,255,255,.08), transparent 60%);
+      pointer-events:none;
+    }
+    .heroTop{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;position:relative}
+    .hero h1{margin:0 0 6px;font-size:18px;letter-spacing:.02em}
+    .hero p{margin:0;color:rgba(255,255,255,.68);font-size:13px;line-height:1.35}
+    .badge{
+      font-size:12px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.25);
+      padding:8px 10px;border-radius:999px;color:rgba(255,255,255,.68);
+      white-space:nowrap;
+    }
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+    @media(min-width:860px){ .grid{grid-template-columns: 1.15fr .85fr} }
+    .card{
+      border:1px solid var(--stroke);
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      overflow:hidden;
+    }
+    .card h2{margin:0 0 10px;font-size:14px;color:rgba(255,255,255,.88)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,255,255,.92);
+      padding:10px 12px;
+      border-radius: 14px;
+      font-size:14px;
+      cursor:pointer;
+      transition: transform .05s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:active{transform: translateY(1px)}
+    .btnPrimary{
+      background: linear-gradient(135deg, rgba(108,255,196,.22), rgba(88,130,255,.18));
+      border-color: rgba(108,255,196,.35);
+    }
+    .btnGhost{background: rgba(255,255,255,.04)}
+    .btnDanger{border-color: rgba(255,120,120,.35); background: rgba(255,120,120,.08)}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:9px 10px;
+      border-radius: 999px;
+      border:1px solid var(--stroke);
+      background: var(--chipOff);
+      font-size:13px;
+      cursor:pointer;
+      user-select:none;
+      transition: background .15s ease, border-color .15s ease, transform .05s ease;
+    }
+    .chip:active{transform: translateY(1px)}
+    .chip.on{
+      background: var(--chipOn);
+      border-color: rgba(108,255,196,.38);
+    }
+    .chip small{color:rgba(255,255,255,.52)}
+    .select{
+      display:flex;flex-direction:column;gap:8px;min-width: 180px;
+    }
+    label{font-size:12px;color:rgba(255,255,255,.68)}
+    select{
+      width:100%;
+      border-radius: 14px;
+      padding:10px 12px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.92);
+      outline:none;
+      font-size:14px;
+    }
+    .resultHero{
+      border:1px solid var(--stroke);
+      background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border-radius: calc(var(--radius) + 6px);
+      padding:14px;
+      margin-top:12px;
+    }
+    .bigNums{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+    }
+    @media(min-width:520px){ .bigNums{grid-template-columns:repeat(3, 1fr)} }
+    .stat{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      border-radius: 16px;
+      padding:10px 12px;
+    }
+    .stat .k{font-size:12px;color:rgba(255,255,255,.68);margin-bottom:6px}
+    .stat .v{font-size:18px;font-weight:700;letter-spacing:.01em}
+    .stat .s{font-size:12px;color:rgba(255,255,255,.52);margin-top:2px}
+    .items{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    .item{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding:10px 12px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      justify-content:space-between;
+    }
+    .item .name{font-weight:650}
+    .item .meta{font-size:12px;color:rgba(255,255,255,.68);margin-top:4px}
+    .pill{
+      padding:6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,255,255,.68);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .hint{margin-top:10px;color:rgba(255,255,255,.68);font-size:12px;line-height:1.45}
+    .footerNote{margin-top:10px;color:rgba(255,255,255,.52);font-size:11px;line-height:1.5}
+    .divider{height:1px;background:rgba(255,255,255,.10);margin:12px 0}
+    .hidden{display:none !important}
+    .screen{animation: fadeIn .18s ease}
+    @keyframes fadeIn{ from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+    .topBar{
+      display:flex;gap:10px;align-items:center;justify-content:space-between;
+      margin-top:12px;
+    }
+    .storeTag{
+      display:inline-flex;align-items:center;gap:8px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.20);
+      border-radius: 999px;
+      padding:8px 10px;
+      color: rgba(255,255,255,.68);
+      font-size:12px;
+    }
+    .storeDot{width:8px;height:8px;border-radius:999px;background:rgba(108,255,196,.75)}
+    .toast{
+      position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+      background: rgba(0,0,0,.55);
+      border:1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.88);
+      padding:10px 12px;border-radius:14px;
+      box-shadow: var(--shadow);
+      opacity:0;pointer-events:none;
+      transition: opacity .18s ease, transform .18s ease;
+      max-width: calc(100vw - 30px);
+      text-align:center;
+      font-size:13px;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(-2px)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="heroTop">
+        <div>
+          <h1>コンビニ飯 指令メーカー</h1>
+          <p>カロリー上限＆予算上限で、今日の「これ食べて」を自動提案。<br>合計は <b>kcal / 金額 / たんぱく質</b> を“前後”で表示。</p>
+        </div>
+        <div class="badge">試作版 / 1ページ</div>
+      </div>
+
+      <div class="topBar">
+        <div class="storeTag" id="storeTag"><span class="storeDot"></span><span id="storeTagText">未選択</span></div>
+        <div class="row">
+          <button class="btn btnGhost" id="btnBackToStore">コンビニ選び直し</button>
+          <button class="btn btnGhost" id="btnResetAll">リセット</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: store select -->
+    <div class="grid screen" id="screenStore">
+      <div class="card">
+        <h2>どこのコンビニ？</h2>
+        <div class="row">
+          <button class="btn btnPrimary" data-store="seven">セブン</button>
+          <button class="btn btnPrimary" data-store="familymart">ファミマ</button>
+          <button class="btn btnPrimary" data-store="lawson">ローソン</button>
+          <button class="btn btnPrimary" data-store="any">どこでもOK</button>
+        </div>
+        <div class="hint">まずは「今いる店」を選んでね。あとからいつでも変えられるよ。</div>
+      </div>
+
+      <div class="card">
+        <h2>使い方</h2>
+        <div class="hint">
+          1) コンビニを選ぶ → 2) kcal/予算/カテゴリを選ぶ → 3) <b>提案する</b><br>
+          「献立変えたい」で条件そのまま別案が出ます（同じの連発は避けます）。
+        </div>
+        <div class="divider"></div>
+        <div class="footerNote">
+          ※カロリー/金額/たんぱく質は目安（前後）です。店舗・地域・時期で変動します。
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen: main -->
+    <div class="grid screen hidden" id="screenMain">
+      <div class="card">
+        <h2>条件を選ぶ</h2>
+
+        <div class="row" style="margin-bottom:10px">
+          <div class="select">
+            <label>カロリー上限</label>
+            <select id="selKcal">
+              <option value="300">300 kcal</option>
+              <option value="400">400 kcal</option>
+              <option value="500" selected>500 kcal</option>
+              <option value="600">600 kcal</option>
+              <option value="700">700 kcal</option>
+              <option value="800">800 kcal</option>
+              <option value="1000">1000 kcal</option>
+            </select>
+          </div>
+          <div class="select">
+            <label>予算上限</label>
+            <select id="selBudget">
+              <option value="300">300 円</option>
+              <option value="500" selected>500 円</option>
+              <option value="700">700 円</option>
+              <option value="1000">1000 円</option>
+              <option value="1500">1500 円</option>
+            </select>
+          </div>
+          <div class="select">
+            <label>気分</label>
+            <select id="selMood">
+              <option value="normal" selected>普通</option>
+              <option value="easy">しんどい（ラク優先）</option>
+              <option value="strict">余裕あり（軽め/整える）</option>
+              <option value="reward">今日は何でもOK</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2 style="margin-top:0">カテゴリ（複数選択OK）</h2>
+        <div class="row" id="catChips"></div>
+
+        <div class="divider"></div>
+
+        <div class="row">
+          <button class="btn btnPrimary" id="btnGenerate">提案する</button>
+          <button class="btn btnGhost" id="btnShuffle" disabled>献立変えたい</button>
+          <button class="btn btnDanger" id="btnClearCats">カテゴリ全解除</button>
+        </div>
+
+        <div class="footerNote" id="catEmptyNote" style="margin-top:10px">
+          ※カテゴリ未選択なら「全部」扱いになります。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>今日これ食べて</h2>
+
+        <div class="resultHero">
+          <div class="bigNums">
+            <div class="stat">
+              <div class="k">合計カロリー</div>
+              <div class="v" id="outKcal">—</div>
+              <div class="s">前後</div>
+            </div>
+            <div class="stat">
+              <div class="k">合計金額</div>
+              <div class="v" id="outPrice">—</div>
+              <div class="s">前後</div>
+            </div>
+            <div class="stat">
+              <div class="k">たんぱく質</div>
+              <div class="v" id="outProtein">—</div>
+              <div class="s">前後</div>
+            </div>
+          </div>
+
+          <div class="hint" id="outOneLiner" style="margin-top:10px">条件を選んで「提案する」を押してね。</div>
+
+          <div class="items" id="outItems"></div>
+
+          <div class="footerNote" id="outNotes" style="margin-top:10px"></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="footerNote">
+          目標目安：1食 <b>P 20g以上</b> ならOK寄り（ざっくり）。<br>
+          ※数値は目安です。店舗/地域/時期で変動します。
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/** =========================
+ *  Data model (range-based)
+ *  ========================= */
+const CATEGORIES = [
+  { key:'bento', label:'弁当', hint:'主役' },
+  { key:'pasta', label:'パスタ', hint:'主役' },
+  { key:'cupnoodle', label:'カップ麺', hint:'ラク' },
+  { key:'okazuPan', label:'惣菜パン', hint:'ラク' },
+  { key:'sweetPan', label:'菓子パン', hint:'ご褒美' },
+  { key:'hotSnack', label:'ホットスナック（ファミチキ等）', hint:'欲望' },
+  { key:'nikuman', label:'肉まん/中華まん', hint:'冬' },
+  { key:'oden', label:'おでん', hint:'冬/神' },
+  { key:'riceball', label:'おにぎり', hint:'万能' },
+  { key:'sandwich', label:'サンド/ロール', hint:'万能' },
+  { key:'yogurt', label:'ヨーグルト', hint:'補正' },
+  { key:'fruit', label:'フルーツ', hint:'補正' },
+  { key:'salad', label:'サラダ', hint:'補正' },
+  { key:'soup', label:'スープ/味噌汁', hint:'補正' },
+  { key:'egg', label:'卵/たまご系', hint:'P補正' },
+  { key:'protein', label:'高たんぱく系', hint:'P補正' },
+  { key:'drink', label:'飲み物（無糖）', hint:'0kcal' },
+];
+
+const STORE_LABEL = {
+  seven: 'セブン',
+  familymart: 'ファミマ',
+  lawson: 'ローソン',
+  any: 'どこでもOK'
+};
+
+// Utility random
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const cryptoRandomId = () => Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2);
+
+// Range helper
+const range = (min, max) => ({min, max});
+const addRange = (a,b) => range(a.min+b.min, a.max+b.max);
+
+function fmtYen(r){
+  const mid = Math.round((r.min + r.max)/2);
+  return `¥${mid.toLocaleString()}`;
+}
+function fmtKcal(r){
+  const mid = Math.round((r.min + r.max)/2);
+  return `${mid.toLocaleString()} kcal`;
+}
+function fmtP(r){
+  const mid = Math.round((r.min + r.max)/2);
+  return `${mid} g`;
+}
+
+function makeItem({store, category, name, kcal, price, protein, tags=[]}){
+  return { id: cryptoRandomId(), store, category, name, kcal, price, protein, tags };
+}
+
+/** =========================
+ *  Build a "snapshot" DB
+ *  ========================= */
+const DB = [];
+
+function seedDB(){
+  const T = {
+    bento: [
+      {name:'焼き魚弁当系', kcal: range(430,620), price: range(420,620), protein: range(22,35), tags:['balanced','protein']},
+      {name:'鶏照り焼き弁当系', kcal: range(480,720), price: range(450,650), protein: range(20,32), tags:['filling']},
+      {name:'小さめ弁当（ライト）', kcal: range(350,520), price: range(320,520), protein: range(15,26), tags:['light']},
+      {name:'丼もの（小）', kcal: range(420,650), price: range(380,580), protein: range(16,28), tags:['normal']},
+      {name:'おにぎり＋おかずセット系', kcal: range(380,620), price: range(350,520), protein: range(14,26), tags:['value']},
+    ],
+    pasta: [
+      {name:'和風パスタ系', kcal: range(400,580), price: range(360,540), protein: range(14,24), tags:['normal']},
+      {name:'トマト系パスタ', kcal: range(420,630), price: range(360,540), protein: range(14,24), tags:['normal']},
+      {name:'ペペロン系（小盛）', kcal: range(360,520), price: range(320,500), protein: range(12,20), tags:['light']},
+      {name:'冷凍パスタ系（小）', kcal: range(380,600), price: range(300,480), protein: range(14,24), tags:['value']},
+    ],
+    cupnoodle: [
+      {name:'あっさり系カップ麺', kcal: range(240,360), price: range(150,240), protein: range(6,12), tags:['easy','light']},
+      {name:'定番カップ麺', kcal: range(300,450), price: range(170,280), protein: range(7,14), tags:['easy']},
+      {name:'濃いめカップ麺', kcal: range(380,560), price: range(190,320), protein: range(8,16), tags:['reward']},
+    ],
+    okazuPan: [
+      {name:'焼きそばパン系', kcal: range(400,580), price: range(130,220), protein: range(10,16), tags:['easy','filling']},
+      {name:'ハム/チーズ系惣菜パン', kcal: range(300,480), price: range(140,240), protein: range(10,18), tags:['normal']},
+      {name:'ピザパン系', kcal: range(330,520), price: range(150,250), protein: range(10,18), tags:['reward']},
+    ],
+    sweetPan: [
+      {name:'メロンパン系', kcal: range(340,500), price: range(120,210), protein: range(6,10), tags:['reward','easy']},
+      {name:'クリーム/あん系', kcal: range(290,460), price: range(120,210), protein: range(5,9), tags:['reward']},
+      {name:'チョコ系', kcal: range(360,520), price: range(130,230), protein: range(6,10), tags:['reward']},
+    ],
+    hotSnack: [
+      {name:'フライドチキン系（ファミチキ/Lチキ等）', kcal: range(240,330), price: range(190,260), protein: range(12,18), tags:['reward']},
+      {name:'からあげ串/ナゲット系', kcal: range(170,300), price: range(140,240), protein: range(10,18), tags:['reward']},
+      {name:'コロッケ/メンチ系', kcal: range(200,360), price: range(110,190), protein: range(5,12), tags:['reward']},
+    ],
+    nikuman: [
+      {name:'肉まん系', kcal: range(230,320), price: range(140,220), protein: range(8,14), tags:['easy','winter']},
+      {name:'あんまん系', kcal: range(250,360), price: range(140,220), protein: range(5,10), tags:['reward','winter']},
+      {name:'ピザまん系', kcal: range(260,380), price: range(150,230), protein: range(7,12), tags:['winter']},
+    ],
+    oden: [
+      {name:'おでん：大根', kcal: range(5,25), price: range(110,170), protein: range(0,2), tags:['winter','light']},
+      {name:'おでん：卵', kcal: range(70,110), price: range(110,170), protein: range(6,10), tags:['winter','protein']},
+      {name:'おでん：こんにゃく', kcal: range(5,35), price: range(110,170), protein: range(0,2), tags:['winter','light']},
+      {name:'おでん：厚揚げ/豆腐系', kcal: range(90,160), price: range(130,190), protein: range(7,14), tags:['winter','protein']},
+      {name:'おでん：つみれ/練り物系', kcal: range(70,180), price: range(120,190), protein: range(4,10), tags:['winter']},
+    ],
+    riceball: [
+      {name:'おにぎり（鮭/昆布など）', kcal: range(160,230), price: range(120,180), protein: range(3,7), tags:['value']},
+      {name:'おにぎり（ツナマヨ系）', kcal: range(200,280), price: range(130,190), protein: range(4,8), tags:['normal']},
+      {name:'おにぎり（高たんぱく系）', kcal: range(190,270), price: range(150,210), protein: range(7,12), tags:['protein']},
+    ],
+    sandwich: [
+      {name:'たまごサンド系', kcal: range(260,420), price: range(220,350), protein: range(10,18), tags:['normal']},
+      {name:'チキン/ツナ系サンド', kcal: range(260,430), price: range(240,380), protein: range(12,20), tags:['protein']},
+      {name:'ロールパン/ラップ系', kcal: range(220,380), price: range(200,340), protein: range(8,16), tags:['easy']},
+    ],
+    yogurt: [
+      {name:'ヨーグルト（プレーン/低脂肪）', kcal: range(70,140), price: range(120,200), protein: range(4,10), tags:['light']},
+      {name:'プロテインヨーグルト系', kcal: range(120,220), price: range(180,320), protein: range(10,18), tags:['protein']},
+    ],
+    fruit: [
+      {name:'カットフルーツ/バナナ系', kcal: range(60,180), price: range(120,320), protein: range(0,3), tags:['light']},
+    ],
+    salad: [
+      {name:'カットサラダ系', kcal: range(30,120), price: range(170,290), protein: range(1,6), tags:['light']},
+      {name:'豆サラダ系', kcal: range(120,220), price: range(210,340), protein: range(6,12), tags:['protein']},
+      {name:'海藻サラダ系', kcal: range(20,80), price: range(170,290), protein: range(1,4), tags:['light']},
+    ],
+    soup: [
+      {name:'具だくさんスープ系', kcal: range(60,160), price: range(130,220), protein: range(3,10), tags:['light']},
+      {name:'味噌汁（具あり）', kcal: range(40,120), price: range(110,190), protein: range(2,8), tags:['light']},
+    ],
+    egg: [
+      {name:'ゆで卵（1〜2個）', kcal: range(70,160), price: range(110,180), protein: range(6,14), tags:['protein']},
+      {name:'卵系惣菜（だし巻き等）', kcal: range(110,220), price: range(170,300), protein: range(8,16), tags:['protein']},
+    ],
+    protein: [
+      {name:'サラダチキン系', kcal: range(110,160), price: range(230,330), protein: range(22,28), tags:['protein','best']},
+      {name:'豆腐バー/高たんぱく系', kcal: range(80,180), price: range(160,290), protein: range(10,20), tags:['protein','light']},
+      {name:'焼き魚/さば系パック', kcal: range(170,300), price: range(230,390), protein: range(18,28), tags:['protein']},
+    ],
+    drink: [
+      {name:'無糖お茶/水', kcal: range(0,10), price: range(90,130), protein: range(0,0), tags:['zero']},
+      {name:'ブラックコーヒー', kcal: range(0,15), price: range(90,160), protein: range(0,1), tags:['zero']},
+      {name:'ゼロ炭酸', kcal: range(0,10), price: range(100,180), protein: range(0,0), tags:['zero']},
+    ]
+  };
+
+  const stores = ['seven','familymart','lawson','any'];
+  for(const store of stores){
+    for(const cat of Object.keys(T)){
+      const templates = T[cat];
+      for(const base of templates){
+        for(let v=1; v<=3; v++){
+          const wobble = (r) => range(Math.max(0, r.min + rand(-10, 10)), Math.max(0, r.max + rand(-10, 10)));
+          const wobbleP = (r) => range(Math.max(0, r.min + rand(-2, 2)), Math.max(0, r.max + rand(-2, 2)));
+          const wobbleY = (r) => range(Math.max(0, r.min + rand(-20, 20)), Math.max(0, r.max + rand(-20, 20)));
+          const name = `${base.name}（${STORE_LABEL[store]}）#${v}`;
+          DB.push(makeItem({
+            store,
+            category: cat,
+            name,
+            kcal: wobble(base.kcal),
+            price: wobbleY(base.price),
+            protein: wobbleP(base.protein),
+            tags: base.tags
+          }));
+        }
+      }
+    }
+  }
+}
+seedDB();
+
+/** =========================
+ *  UI helpers
+ *  ========================= */
+const el = (id) => document.getElementById(id);
+
+const screenStore = el('screenStore');
+const screenMain = el('screenMain');
+
+const storeTagText = el('storeTagText');
+const storeTag = el('storeTag');
+
+const selKcal = el('selKcal');
+const selBudget = el('selBudget');
+const selMood = el('selMood');
+
+const catChips = el('catChips');
+const catEmptyNote = el('catEmptyNote');
+
+const btnGenerate = el('btnGenerate');
+const btnShuffle = el('btnShuffle');
+const btnClearCats = el('btnClearCats');
+const btnBackToStore = el('btnBackToStore');
+const btnResetAll = el('btnResetAll');
+
+const outKcal = el('outKcal');
+const outPrice = el('outPrice');
+const outProtein = el('outProtein');
+const outItems = el('outItems');
+const outOneLiner = el('outOneLiner');
+const outNotes = el('outNotes');
+
+const toast = el('toast');
+
+let state = {
+  store: null,
+  selectedCats: new Set(),
+  lastProposalIds: [],
+  lastSignature: '',
+  lastPickedMainCat: null,
+  lastMainCats: [],
+};
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.classList.remove('show'), 1200);
+}
+
+function setStore(store){
+  state.store = store;
+  storeTagText.textContent = store in STORE_LABEL ? `選択：${STORE_LABEL[store]}` : '未選択：まずはコンビニを選んで';
+  const dot = storeTag.querySelector('.storeDot');
+  dot.style.background =
+    store === 'familymart' ? 'rgba(108,255,196,.75)' :
+    store === 'seven' ? 'rgba(88,130,255,.8)' :
+    store === 'lawson' ? 'rgba(255,120,220,.75)' :
+    'rgba(255,255,255,.55)';
+}
+
+function renderChips(){
+  catChips.innerHTML = '';
+  for(const c of CATEGORIES){
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.dataset.cat = c.key;
+    chip.innerHTML = `<span>${c.label}</span><small>${c.hint}</small>`;
+    chip.addEventListener('click', () => {
+      if(state.selectedCats.has(c.key)){
+        state.selectedCats.delete(c.key);
+        chip.classList.remove('on');
+      }else{
+        state.selectedCats.add(c.key);
+        chip.classList.add('on');
+      }
+      updateCatNote();
+      btnShuffle.disabled = true;
+    });
+    catChips.appendChild(chip);
+  }
+}
+function updateCatNote(){
+  catEmptyNote.textContent = state.selectedCats.size === 0
+    ? '※カテゴリ未選択なら「全部」扱いになります。'
+    : `選択中：${Array.from(state.selectedCats).map(k=>CATEGORIES.find(x=>x.key===k)?.label).join(' / ')}`;
+}
+renderChips();
+updateCatNote();
+
+function allowedCats(){
+  if(state.selectedCats.size === 0) return new Set(CATEGORIES.map(c=>c.key));
+  return new Set(state.selectedCats);
+}
+
+function isWinterish(){
+  const m = new Date().getMonth() + 1;
+  return (m >= 11 || m <= 3);
+}
+
+function filterDB(){
+  const store = state.store || 'any';
+  const cats = allowedCats();
+  const mood = selMood.value;
+  const includeWinter = isWinterish();
+
+  return DB.filter(it => {
+    if(store !== 'any'){
+      if(!(it.store === store || it.store === 'any')) return false;
+    }
+    if(!cats.has(it.category)) return false;
+    return true;
+  }).map(it => {
+    let score = 0;
+    if(includeWinter && (it.category === 'oden' || it.category === 'nikuman')) score += 1;
+    if(mood === 'easy'){
+      if(['cupnoodle','pasta','nikuman','okazuPan','sweetPan','bento'].includes(it.category)) score += 2;
+      if(['salad','soup','drink'].includes(it.category)) score += 1;
+    }else if(mood === 'strict'){
+      if(['salad','soup','protein','egg','oden'].includes(it.category)) score += 3;
+      if(['sweetPan','hotSnack'].includes(it.category)) score -= 2;
+    }else if(mood === 'reward'){
+      if(['sweetPan','hotSnack','okazuPan','bento','cupnoodle'].includes(it.category)) score += 2;
+    }
+    if(it.protein.max >= 15) score += 1;
+    return {...it, _score: score};
+  });
+}
+
+function signature(){
+  const store = state.store || 'any';
+  const kcalMax = Number(selKcal.value);
+  const budgetMax = Number(selBudget.value);
+  const mood = selMood.value;
+  const cats = Array.from(allowedCats()).sort().join(',');
+  return `${store}|${kcalMax}|${budgetMax}|${mood}|${cats}`;
+}
+
+function withinLimit(totalKcal, totalPrice, kcalMax, budgetMax){
+  return totalKcal.min <= kcalMax && totalPrice.min <= budgetMax && totalKcal.max <= kcalMax + 60 && totalPrice.max <= budgetMax + 60;
+}
+
+function pickMainCategory(cats, mood){
+  const mains = ['bento','pasta','cupnoodle','okazuPan','sweetPan','nikuman','oden','hotSnack'];
+  const available = mains.filter(x => cats.has(x));
+  if(available.length === 0) return pick(Array.from(cats));
+  let pool = [];
+  for(const c of available){
+    let w = 1;
+    if(mood === 'strict'){
+      if(c === 'oden') w = 4;
+      else if(c === 'bento' || c === 'pasta') w = 2;
+      if(c === 'sweetPan' || c === 'hotSnack') w = 1;
+    }else if(mood === 'easy'){
+      if(c === 'cupnoodle' || c === 'nikuman' || c === 'bento') w = 3;
+      else if(c === 'pasta' || c === 'okazuPan') w = 2;
+    }else if(mood === 'reward'){
+      if(c === 'sweetPan' || c === 'hotSnack') w = 3;
+      else if(c === 'bento' || c === 'okazuPan' || c === 'cupnoodle') w = 2;
+    }
+    for(let i=0;i<w;i++) pool.push(c);
+  }
+  return pick(pool);
+}
+
+function propose(){
+  const items = filterDB();
+  const kcalMax = Number(selKcal.value);
+  const budgetMax = Number(selBudget.value);
+  const mood = selMood.value;
+  const cats = allowedCats();
+  const sig = signature();
+  const avoidIds = new Set(state.lastProposalIds);
+
+  // --- Targets: land near the limits (no more "one item only") ---
+  const kcalTarget = Math.max(120, kcalMax - 40);   // aim close to max
+  const budgetTarget = Math.max(150, budgetMax - 40);
+
+  // helper
+  const mid = (r) => Math.round((r.min + r.max)/2);
+  const sumRanges = (arr, key) => arr.reduce((acc, it) => addRange(acc, it[key]), range(0,0));
+
+  // Score: closer to targets is better, but must not exceed hard limits
+  function scoreCombo(combo){
+    const tk = sumRanges(combo, 'kcal');
+    const ty = sumRanges(combo, 'price');
+    const tp = sumRanges(combo, 'protein');
+
+    // hard limits
+    if(tk.min > kcalMax || ty.min > budgetMax) return -1e9;
+    if(tk.max > kcalMax + 30 || ty.max > budgetMax + 30) return -1e9; // tiny wiggle only
+
+    const mk = mid(tk);
+    const my = mid(ty);
+    const mp = mid(tp);
+
+    const kcalPenalty = Math.abs(kcalTarget - mk);
+    const yenPenalty  = Math.abs(budgetTarget - my);
+
+    // want 2-4 items
+    const countPenalty = combo.length === 1 ? 220 : (combo.length >= 2 && combo.length <= 4 ? 0 : 140);
+
+    // protein encouragement
+    const proteinBonus = mp >= 20 ? 35 : (mp >= 14 ? 15 : 0);
+
+    // mood bias (soft)
+    let moodBonus = 0;
+    const mainCat = combo[0]?.category;
+    if(mood === 'strict'){
+      if(['oden','salad','soup','protein','egg'].includes(mainCat)) moodBonus += 25;
+      if(['sweetPan','hotSnack'].includes(mainCat)) moodBonus -= 15;
+    }else if(mood === 'easy'){
+      if(['cupnoodle','bento','nikuman','okazuPan','pasta'].includes(mainCat)) moodBonus += 20;
+    }else if(mood === 'reward'){
+      if(['sweetPan','hotSnack','okazuPan'].includes(mainCat)) moodBonus += 20;
+    }
+
+    // avoid repeats
+    const repeatPenalty = combo.some(x => avoidIds.has(x.id)) ? 25 : 0;
+    const repMain = state.lastMainCats && state.lastMainCats.includes(mainCat) ? 35 : 0;
+
+    return (proteinBonus + moodBonus) - kcalPenalty*1.0 - yenPenalty*0.9 - countPenalty - repeatPenalty - repMain;
+  }
+
+  // Pools
+  const all = items.slice().sort((a,b)=> (b._score - a._score) || (Math.random()-0.5));
+  const mains = all.filter(x => ['bento','pasta','cupnoodle','okazuPan','sweetPan','nikuman','oden','hotSnack','riceball','sandwich'].includes(x.category));
+  const adders = all.filter(x => ['protein','egg','salad','soup','drink','oden','nikuman','riceball','sandwich','yogurt','fruit'].includes(x.category));
+
+  function pickMain(){
+    const mainCat = pickMainCategory(cats, mood);
+    const pool = mains.filter(x => x.category === mainCat);
+    return pool.find(x=>!avoidIds.has(x.id)) || pool[0] || mains.find(x=>!avoidIds.has(x.id)) || mains[0] || all[0] || null;
+  }
+
+  // Randomized search (mini knapsack)
+  let best = null;
+  let bestScore = -1e9;
+
+  const tries = 700;
+  for(let t=0; t<tries; t++){
+    const main = pickMain();
+    if(!main) break;
+
+    const combo = [main];
+
+    const wantCount = (t % 7 === 0) ? 4 : ((t % 3 === 0) ? 3 : 2);
+
+    for(let i=1; i<wantCount; i++){
+      let candBest = null;
+      let candBestScore = -1e9;
+
+      for(let s=0; s<12; s++){
+        const c = adders[Math.floor(Math.random()*adders.length)];
+        if(!c) continue;
+
+        const sameCatCount = combo.filter(x=>x.category===c.category).length;
+        if(sameCatCount >= 2) continue;
+        if(combo[0].category==='hotSnack' && c.category==='hotSnack') continue;
+
+        const trial = combo.concat([c]);
+        const sc = scoreCombo(trial);
+        if(sc > candBestScore){
+          candBestScore = sc;
+          candBest = c;
+        }
+      }
+
+      if(candBest){
+        const trial = combo.concat([candBest]);
+        if(scoreCombo(trial) > -1e8) combo.push(candBest);
+      }
+    }
+
+    // Force at least 2 items if possible
+    if(combo.length === 1){
+      for(const c of adders){
+        const trial = combo.concat([c]);
+        if(scoreCombo(trial) > -1e8){ combo.push(c); break; }
+      }
+    }
+    if(combo.length === 1){
+      const drink = all.find(x=>x.category==='drink') || null;
+      if(drink) combo.push(drink);
+    }
+
+    const sc = scoreCombo(combo);
+    if(sc > bestScore){
+      bestScore = sc;
+      best = combo;
+    }
+  }
+
+  // Fallback: 2 items that fit
+  if(!best || best.length < 2){
+    const main = pickMain();
+    const fallback = [main].filter(Boolean);
+    const candidate = adders.find(x=> scoreCombo([main,x]) > -1e8) || adders[0];
+    if(candidate) fallback.push(candidate);
+    best = fallback;
+  }
+
+  const totalK = best.reduce((acc,it)=>addRange(acc,it.kcal), range(0,0));
+  const totalY = best.reduce((acc,it)=>addRange(acc,it.price), range(0,0));
+  const totalP = best.reduce((acc,it)=>addRange(acc,it.protein), range(0,0));
+
+  const mainCat = best[0]?.category || pickMainCategory(cats, mood);
+
+  const midPFinal = Math.round((totalP.min + totalP.max)/2);
+  const pStatus = midPFinal >= 20 ? 'good' : (midPFinal >= 14 ? 'warn' : 'bad');
+
+  const oneLiners = {
+    strict: {
+      good: '上限ギリまで整えた。Pもしっかり、これでOK。',
+      warn: 'かなり良い。Pだけもう一声なら卵/高たんぱく系が強い。',
+      bad: '上限は埋めたけどPが少なめ。卵かサラダチキン系を足すと安定。'
+    },
+    normal: {
+      good: '上限ギリまでいい感じ。迷わずこれで。',
+      warn: '上限は埋めた。Pを上げたいなら卵 or サラダチキン系。',
+      bad: '上限は埋めたけどPが少なめ。まずは卵/高たんぱく系を足すとラク。'
+    },
+    easy: {
+      good: 'ラクしつつ上限ギリ。今日はこれで勝ち。',
+      warn: 'ラク寄りで上限も埋めた。Pを足すと翌日の調子が上がる。',
+      bad: '今日は生き延びる日。上限は埋めたので次で整えよう。'
+    },
+    reward: {
+      good: 'ご褒美OK。上限ギリでもP確保できてる。',
+      warn: 'ご褒美寄りで上限も埋めた。P補正があると罪悪感が減る。',
+      bad: 'ご褒美全振り。上限ギリなので次の食事で帳尻合わせでOK。'
+    }
+  };
+
+  const notes = [];
+  if(mainCat === 'hotSnack') notes.push('ホットスナックの日：炭水化物を足しすぎないのがコツ。');
+  if(mainCat === 'sweetPan') notes.push('菓子パンの日：今日は“ラク”優先。次の食事で整えればOK。');
+  if(mainCat === 'cupnoodle') notes.push('カップ麺の日：可能なら卵/高たんぱく系を足すと安定。');
+  if(mainCat === 'bento') notes.push('弁当の日：夜は軽めにすると帳尻が合いやすい。');
+  if(mainCat === 'oden') notes.push('おでんは神：低カロリーで満足感が作りやすい。');
+  if(mainCat === 'nikuman') notes.push('肉まんは主食枠：2個食いは今日は封印でOK。');
+
+  return { sig, mainCat, picked: best, totalK, totalY, totalP, oneLiner: oneLiners[mood][pStatus], notes };
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function renderProposal(p){
+  if(!p){
+    outOneLiner.textContent = '候補が見つからなかった…条件を少しゆるめてみて。';
+    outItems.innerHTML = '';
+    outKcal.textContent = '—';
+    outPrice.textContent = '—';
+    outProtein.textContent = '—';
+    outNotes.textContent = '';
+    btnShuffle.disabled = true;
+    return;
+  }
+  outKcal.textContent = fmtKcal(p.totalK);
+  outPrice.textContent = fmtYen(p.totalY);
+  outProtein.textContent = fmtP(p.totalP);
+  outOneLiner.textContent = p.oneLiner;
+
+  outItems.innerHTML = '';
+  for(const it of p.picked){
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(it.name.replace(/（(セブン|ファミマ|ローソン|どこでもOK)）#\d+/, '$&'))}</div>
+        <div class="meta">目安：${fmtKcal(it.kcal)} / ${fmtYen(it.price)} / P ${fmtP(it.protein)}</div>
+      </div>
+      <div class="pill">${STORE_LABEL[it.store]}・${(CATEGORIES.find(c=>c.key===it.category)||{}).label || it.category}</div>
+    `;
+    outItems.appendChild(div);
+  }
+  outNotes.textContent = p.notes.join(' / ');
+
+  btnShuffle.disabled = false;
+  state.lastSignature = p.sig;
+  state.lastPickedMainCat = p.mainCat;
+  state.lastProposalIds = (p.picked.map(x=>x.id).concat(state.lastProposalIds)).slice(0, 12);
+  state.lastMainCats = ([p.mainCat].concat(state.lastMainCats || [])).slice(0, 3);
+}
+
+screenStore.querySelectorAll('button[data-store]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const store = b.dataset.store;
+    setStore(store);
+    screenStore.classList.add('hidden');
+    screenMain.classList.remove('hidden');
+    showToast(`${STORE_LABEL[store]} を選択`);
+  });
+});
+
+btnBackToStore.addEventListener('click', ()=>{
+  screenMain.classList.add('hidden');
+  screenStore.classList.remove('hidden');
+  btnShuffle.disabled = true;
+  showToast('コンビニを選び直そう');
+});
+
+btnResetAll.addEventListener('click', ()=>{
+  selKcal.value = '500';
+  selBudget.value = '500';
+  selMood.value = 'normal';
+  state.selectedCats.clear();
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  updateCatNote();
+  outOneLiner.textContent = '条件を選んで「提案する」を押してね。';
+  outItems.innerHTML = '';
+  outKcal.textContent = '—';
+  outPrice.textContent = '—';
+  outProtein.textContent = '—';
+  outNotes.textContent = '';
+  btnShuffle.disabled = true;
+  state.lastProposalIds = [];
+  state.lastSignature = '';
+  state.lastPickedMainCat = null;
+  showToast('リセットした');
+});
+
+btnClearCats.addEventListener('click', ()=>{
+  state.selectedCats.clear();
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  updateCatNote();
+  btnShuffle.disabled = true;
+  showToast('カテゴリ全解除');
+});
+
+btnGenerate.addEventListener('click', ()=>{
+  renderProposal(propose());
+});
+
+btnShuffle.addEventListener('click', ()=>{
+  renderProposal(propose());
+  showToast('別案にした');
+});
+
+(function initFromUrl(){
+  const params = new URLSearchParams(location.search);
+  const store = params.get('store');
+  if(store && ['seven','familymart','lawson','any'].includes(store)){
+    setStore(store);
+    screenStore.classList.add('hidden');
+    screenMain.classList.remove('hidden');
+  }else{
+    setStore('unknown');
+  }
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
